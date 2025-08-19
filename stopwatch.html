@@ -1,0 +1,236 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1" />
+  <title>Attractive Stopwatch</title>
+
+  <link href="https://fonts.googleapis.com/css2?family=Roboto+Mono:wght@400;700&display=swap" rel="stylesheet" />
+
+  <style>
+  :root {
+    --bg1: #667eea;
+    --bg2: #764ba2;
+    --glass: rgba(255, 255, 255, 0.12);
+  }
+
+  * {
+    box-sizing: border-box;
+    margin: 0;
+    padding: 0;
+  }
+
+  html, body {
+    height: 100%;
+  }
+
+  body {
+    font-family: 'Roboto Mono', monospace;
+    color: #fff;
+    background: radial-gradient(1000px 700px at 25% 20%, rgba(255,255,255,.15) 0%, transparent 60%),
+                linear-gradient(135deg, var(--bg1), var(--bg2));
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+  }
+
+  /* Stopwatch Card */
+  .stopwatch {
+    width: min(92vw, 500px);
+    background: var(--glass);
+    -webkit-backdrop-filter: blur(16px);
+    backdrop-filter: blur(16px);
+    border-radius: 20px;
+    box-shadow: 0 15px 40px rgba(0,0,0,.35);
+    padding: 30px 24px;
+    text-align: center;
+  }
+
+  /* Display */
+  .display {
+    font-size: clamp(2.2rem, 6vw, 3.5rem);
+    font-weight: 700;
+    letter-spacing: 3px;
+    margin: 12px auto 28px;
+    font-variant-numeric: tabular-nums;
+    background: linear-gradient(90deg, #fff, #f3c677);
+    -webkit-background-clip: text;
+    -webkit-text-fill-color: transparent;
+  }
+
+  /* Controls */
+  .controls {
+    display: grid;
+    grid-template-columns: repeat(4, 1fr);
+    gap: 12px;
+    margin-bottom: 20px;
+  }
+
+  button {
+    border: none;
+    border-radius: 10px;
+    padding: 12px 10px;
+    font-weight: 600;
+    font-size: 0.95rem;
+    color: #fff;
+    cursor: pointer;
+    background: linear-gradient(135deg, var(--bg2), var(--bg1));
+    box-shadow: 0 4px 14px rgba(0,0,0,.25);
+    transition: transform .2s ease, box-shadow .2s ease, opacity .2s ease;
+  }
+
+  button:hover:not(:disabled) {
+    transform: translateY(-2px) scale(1.03);
+    box-shadow: 0 6px 18px rgba(0,0,0,.35);
+  }
+
+  button:active:not(:disabled) {
+    transform: scale(0.95);
+  }
+
+  button:disabled {
+    opacity: .55;
+    cursor: not-allowed;
+    box-shadow: none;
+  }
+
+  /* Laps */
+  .laps {
+    margin: 10px 0 0;
+    padding: 10px 0 0;
+    border-top: 1px solid rgba(255,255,255,.35);
+    max-height: 180px;
+    overflow-y: auto;
+    list-style: none;
+    text-align: left;
+  }
+
+  .laps li {
+    display: flex;
+    justify-content: space-between;
+    padding: 6px 4px;
+    border-bottom: 1px solid rgba(255,255,255,.1);
+    font-variant-numeric: tabular-nums;
+    font-size: 0.95rem;
+  }
+
+  .lap-label {
+    font-weight: 700;
+    color: #f3c677;
+  }
+
+  .laps::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .laps::-webkit-scrollbar-thumb {
+    background: var(--bg2);
+    border-radius: 6px;
+  }
+</style>
+
+</head>
+<body>
+
+  <div class="stopwatch">
+    <div class="display" id="display">00:00:00.000</div>
+
+    <div class="controls">
+      <button id="startBtn">Start</button>
+      <button id="lapBtn" disabled>Lap</button>
+      <button id="pauseBtn" disabled>Pause</button>
+      <button id="resetBtn" disabled>Reset</button>
+    </div>
+
+    <ul class="laps" id="laps"></ul>
+  </div>
+
+  <script>
+    let startTime = null;
+    let elapsedTime = 0;
+    let timerInterval = null;
+    let running = false;
+
+    const display = document.getElementById('display');
+    const lapsList = document.getElementById('laps');
+    const startBtn = document.getElementById('startBtn');
+    const pauseBtn = document.getElementById('pauseBtn');
+    const resetBtn = document.getElementById('resetBtn');
+    const lapBtn = document.getElementById('lapBtn');
+
+    function timeToString(time) {
+      const diffInHrs = time / 3600000;
+      const hh = Math.floor(diffInHrs);
+
+      const diffInMin = (diffInHrs - hh) * 60;
+      const mm = Math.floor(diffInMin);
+
+      const diffInSec = (diffInMin - mm) * 60;
+      const ss = Math.floor(diffInSec);
+
+      const diffInMs = (diffInSec - ss) * 1000;
+      const ms = Math.floor(diffInMs);
+
+      const formattedHH = hh.toString().padStart(2, '0');
+      const formattedMM = mm.toString().padStart(2, '0');
+      const formattedSS = ss.toString().padStart(2, '0');
+      const formattedMS = ms.toString().padStart(3, '0');
+
+      return `${formattedHH}:${formattedMM}:${formattedSS}.${formattedMS}`;
+    }
+
+    function startStopwatch() {
+      if (!running) {
+        startTime = Date.now() - elapsedTime;
+        timerInterval = setInterval(() => {
+          elapsedTime = Date.now() - startTime;
+          display.textContent = timeToString(elapsedTime);
+        }, 10);
+        running = true;
+        setButtonStates();
+      }
+    }
+
+    function pauseStopwatch() {
+      if (running) {
+        clearInterval(timerInterval);
+        running = false;
+        setButtonStates();
+      }
+    }
+
+    function resetStopwatch() {
+      clearInterval(timerInterval);
+      running = false;
+      elapsedTime = 0;
+      display.textContent = "00:00:00.000";
+      lapsList.innerHTML = '';
+      setButtonStates();
+    }
+
+    function recordLap() {
+      if (running) {
+        const lapTime = timeToString(elapsedTime);
+        const lapItem = document.createElement('li');
+        lapItem.innerHTML = `<span class="lap-label">Lap ${lapsList.children.length + 1}</span> <span>${lapTime}</span>`;
+        lapsList.prepend(lapItem);
+      }
+    }
+
+    function setButtonStates() {
+      startBtn.disabled = running;
+      pauseBtn.disabled = !running;
+      resetBtn.disabled = elapsedTime === 0;
+      lapBtn.disabled = !running;
+    }
+
+    startBtn.addEventListener('click', startStopwatch);
+    pauseBtn.addEventListener('click', pauseStopwatch);
+    resetBtn.addEventListener('click', resetStopwatch);
+    lapBtn.addEventListener('click', recordLap);
+
+    setButtonStates();
+  </script>
+</body>
+</html>
